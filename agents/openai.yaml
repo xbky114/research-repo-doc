@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research Repo Doc"
+  short_description: "创建与维护科研代码库的五层文档，记录文档位置并按当前代码更新"
+  default_prompt: "使用 $research-repo-doc 检查当前科研仓库的文档布局，并根据当前代码生成或更新五层文档。"
