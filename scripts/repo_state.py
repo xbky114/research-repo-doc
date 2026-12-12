@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Persist research-repo-doc layouts; never create project documents."""
+"""Track document layouts and reviewed Git revisions outside research repositories."""
 
 import argparse
 from datetime import datetime, timezone
@@ -7,6 +7,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -52,6 +53,9 @@ def read_registry(path):
             raise ValueError(f"Expected four document roles in {root}")
         if any(not isinstance(value, str) or not value for value in documents.values()):
             raise ValueError(f"Invalid document paths in {root}")
+        paths = record.get("reviewed_worktree_paths", [])
+        if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
+            raise ValueError(f"Invalid worktree paths in {root}")
     return data
 
 
@@ -109,7 +113,8 @@ def describe(root, registry, record):
         "registered": record is not None,
     }
     if record is not None:
-        result["record"] = record
+        # Only the changes command needs to return a potentially long path list.
+        result["record"] = {k: v for k, v in record.items() if k != "reviewed_worktree_paths"}
         result["layout"] = {
             "docs_dir": path_status(root, record["docs_dir"]),
             "documents": {
@@ -137,26 +142,106 @@ def write_registry(path, data):
             temporary_path.unlink()
 
 
-def register(root, registry, args):
-    layout = make_layout(root, args)
+def git(root, *args):
+    """Read Git metadata without external diff drivers or index refresh writes."""
+    return subprocess.run(
+        ["git", "--no-optional-locks", "-C", str(root), *args],
+        capture_output=True, check=True,
+    ).stdout
+
+
+def head_commit(root):
+    try:
+        return git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def changed_paths(root, *revisions):
+    # List both sides of renames. Never request patches or file contents.
+    data = git(root, "diff", "--name-only", "--no-renames", "-z",
+               "--no-ext-diff", "--no-textconv", "--ignore-submodules=none",
+               *revisions, "--")
+    return set(data.decode().split("\0")) - {""}
+
+
+def worktree_paths(root):
+    untracked = git(root, "ls-files", "--others", "--exclude-standard",
+                    "--directory", "--no-empty-directory", "-z")
+    return (changed_paths(root, "--cached") | changed_paths(root)
+            | set(untracked.decode().split("\0"))) - {""}
+
+
+def documents_present(root, record):
+    return record is not None and all(
+        absolute_path(root, path).is_file() for path in record["documents"].values()
+    )
+
+
+def changes(root, record):
+    head = head_commit(root)
+    base = (record or {}).get("last_documented_commit")
+    full = {"mode": "full", "head": head, "base": base}
+    if not head:
+        return {**full, "reason": "no_git_head"}
+    if (not isinstance(base, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", base)
+            or "reviewed_worktree_paths" not in record):
+        return {**full, "reason": "no_reliable_baseline"}
+    if not documents_present(root, record):
+        return {**full, "reason": "missing_document"}
+    try:
+        git(root, "merge-base", "--is-ancestor", base, head)
+        paths = changed_paths(root, base, head) | worktree_paths(root)
+        # Include files reviewed while dirty, even if later restored or removed.
+        paths.update(record["reviewed_worktree_paths"])
+    except (OSError, subprocess.CalledProcessError, UnicodeError):
+        return {**full, "reason": "unreliable_history_or_diff"}
+    return {"mode": "incremental", "head": head, "base": base, "paths": sorted(paths)}
+
+
+def mark_documented(root, record, args):
+    if not documents_present(root, record):
+        raise ValueError("All four registered documents must exist before marking a review")
+    if args.head != head_commit(root):
+        raise ValueError("HEAD changed or missing; review changes again before marking")
+    dirty = sorted(worktree_paths(root))
+    if args.head != head_commit(root):
+        raise ValueError("HEAD changed during review; baseline not updated")
+    result = {
+        **record,
+        "last_documented_commit": args.head,
+        "last_documented_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+        "reviewed_worktree_paths": dirty,
+    }
+    if args.languages:
+        result["document_languages"] = dict(zip(ROLES, args.languages))
+    return result
+
+
+def update_registry(root, registry, args):
     registry.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     lock_path = registry.with_name(registry.name + ".lock")
     with lock_path.open("a", encoding="utf-8") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         data = read_registry(registry)
         old = data["repositories"].get(str(root))
-        if old is not None:
-            old_layout = {key: old[key] for key in ("docs_dir", "documents")}
-            if old_layout == layout:
-                return {**describe(root, registry, old), "changed": False}
-            if not args.replace:
-                raise ValueError("Layout already registered; inspect it before using --replace")
-        now = datetime.now(timezone.utc).isoformat(timespec="microseconds")
-        record = {
-            "initialized_at": old["initialized_at"] if old else now,
-            "updated_at": now,
-            **layout,
-        }
+        if args.command == "mark-documented":
+            record = mark_documented(root, old, args)
+        else:
+            layout = make_layout(root, args)
+            if old is not None:
+                old_layout = {key: old[key] for key in ("docs_dir", "documents")}
+                if old_layout == layout:
+                    return {**describe(root, registry, old), "changed": False}
+                if not args.replace:
+                    raise ValueError("Layout already registered; inspect it before using --replace")
+            # A new layout needs a fresh review, even at the same commit.
+            now = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+            record = {
+                "initialized_at": old["initialized_at"] if old else now,
+                "updated_at": now,
+                **layout,
+            }
         data["repositories"][str(root)] = record
         write_registry(registry, data)
         return {**describe(root, registry, record), "changed": True}
@@ -166,7 +251,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="Registry override for testing")
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("get", "register"):
+    for command in ("get", "register", "changes", "mark-documented"):
         subparser = commands.add_parser(command)
         subparser.add_argument("--repo", default=".", help="Project directory; resolves to Git root when available")
         if command == "register":
@@ -174,6 +259,9 @@ def main():
             for role in ROLES:
                 subparser.add_argument(f"--{role}")
             subparser.add_argument("--replace", action="store_true", help="Replace a deliberately changed layout")
+        elif command == "mark-documented":
+            subparser.add_argument("--head", required=True, help="Commit returned by changes before review")
+            subparser.add_argument("--languages", nargs=4, metavar="LANG", help="Language of doc1 through doc4")
     commands.add_parser("list")
     args = parser.parse_args()
     registry = Path(args.registry).expanduser().resolve()
@@ -182,11 +270,12 @@ def main():
             result = {"registry": str(registry), **read_registry(registry)}
         else:
             root = repository_root(args.repo)
-            if args.command == "register":
-                result = register(root, registry, args)
+            if args.command in ("register", "mark-documented"):
+                result = update_registry(root, registry, args)
             else:
-                result = describe(root, registry, read_registry(registry)["repositories"].get(str(root)))
-    except (OSError, ValueError) as error:
+                record = read_registry(registry)["repositories"].get(str(root))
+                result = changes(root, record) if args.command == "changes" else describe(root, registry, record)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"repo_state: {error}", file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))

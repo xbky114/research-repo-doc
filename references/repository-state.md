@@ -1,64 +1,71 @@
 # 仓库记录用法
 
-在初始化、查询既有布局或调整文档位置时阅读本文件。脚本只管理路径，不代替 agent 判断文档内容，也不会创建研究仓库的文档。
-
-## 存储与仓库身份
-
-默认记录保存在技能实际目录的 `state/repositories.json`；本技能安装于用户全局目录时，所有仓库共用这份用户级记录。第一次登记才创建它。不要把记录提交到研究仓库或作为技能模板分发。
-
-仓库身份是解析符号链接后的绝对根目录路径。脚本用 `git rev-parse --show-toplevel` 找到工作区根；非 Git 项目使用传入的项目目录。同一仓库内的子目录和符号链接入口对应同一条记录；不同克隆和 worktree 使用独立记录，避免误用另一份工作区的布局。非 Git 项目必须一直传项目根目录。
-
-文档目录和文档路径在仓库内时保存为相对根目录的路径；用户明确选择的仓库外路径保存为绝对路径。路径基于仓库根解析，不基于 shell 当前目录。各角色必须是不同文件，但文件可以暂未创建。
-
-## 调用
-
-以下命令中的 `/path/to/repository` 由实际仓库根目录替换。若技能装在其他位置，以实际脚本路径为准。
+在项目根目录执行命令。将 `state` 设为实际安装的脚本路径。脚本只管理布局和核对记录，不写项目文档、不执行项目代码。
 
 ```bash
-python3 ~/.agents/skills/research-repo-doc/scripts/repo_state.py get \
-  --repo /path/to/repository
+state=~/.agents/skills/research-repo-doc/scripts/repo_state.py
 ```
 
-查询返回 `registered`、登记内容以及目录和文件的当前存在状态。没有记录是正常情况，查询不会创建状态目录。记录中的文件缺失可能表示尚未生成，也可能表示被移动，需结合实际文件检查。
+## 布局查询与登记
 
-确认定位后登记默认布局：
+初始化只需读到本节结束。先查记录。
 
 ```bash
-python3 ~/.agents/skills/research-repo-doc/scripts/repo_state.py register \
-  --repo /path/to/repository
+python3 "$state" get --repo .
 ```
 
-指定现有布局时显式传入路径，例如采用 `documentation/` 目录：
+`registered` 表示是否登记。已登记时，`record` 给出映射，`layout` 给出目录和文件的当前状态。路径缺失时区分尚未生成和已迁移。查询不创建状态目录。
+
+首次登记默认布局用 `python3 "$state" register --repo .`。自定义布局可按需传入下列选项。
 
 ```bash
-python3 ~/.agents/skills/research-repo-doc/scripts/repo_state.py register \
-  --repo /path/to/repository \
+python3 "$state" register --repo . \
   --docs-dir documentation \
   --doc1 README.md \
   --doc2 documentation/DATA_FLOW.md \
   --doc3 documentation/CODE_STRUCTURE.md \
-  --doc4 documentation/USER.md
+  --doc4 documentation/GUIDE.md
 ```
 
-未指定 doc1 时用 `README.md`；未指定 doc2、doc3、doc4 时分别使用文档目录下的 `DATA_FLOW.md`、`CODE_STRUCTURE.md`、`USER.md`。如果改用 `--docs-dir documentation`，后三个默认路径跟随目录改变。
+- 路径相对仓库根目录解析。`--docs-dir` 决定 doc2 到 doc4 的默认目录，doc1 默认是根目录的 `README.md`。四个路径必须不同，可提前登记计划新建的文件。用户明确指定的仓库外路径保存为绝对路径。
+- 相同布局重复登记保留原有时间和基线。确认用户改选路径或文件已迁移后，传完整布局并加 `--replace`，旧同步基线随之失效。记录损坏或格式不受支持时保留原件，不静默重建。
+- 记录按解析符号链接后的 Git 根目录区分，不同克隆和 worktree 独立。非 Git 项目始终传项目根目录。项目搬迁可用 `python3 "$state" list` 查旧记录，确认身份后在新位置登记。不能仅凭目录名或 remote 合并记录。
 
-同一布局重复登记不会改变初始化时间。已有记录与新布局不同时脚本拒绝覆盖；核实这是用户选择或实际文件迁移后，传完整布局并加 `--replace` 更新。这个参数防止意外丢失路径映射，不要求每次更新都另向用户申请许可。读取到损坏的 JSON 或不支持的格式时会报错，不能静默重建覆盖。
+## 增量同步
 
-查看全部记录：
+写作前获取候选变更，保留这次返回的 `head`。
 
 ```bash
-python3 ~/.agents/skills/research-repo-doc/scripts/repo_state.py list
+python3 "$state" changes --repo .
 ```
 
-仓库被移动时，可从列表找到旧位置，确认它是同一个项目后沿用其相对路径，在新根目录登记。不能只凭相同目录名或 Git remote 自动合并记录。
+| `mode` | 如何处理 |
+| --- | --- |
+| `full` | 按授权范围重新核查当前入口。常见原因有无可用提交、旧记录缺基线、文档缺失、历史分叉或差异不可用 |
+| `incremental` | 先筛选 `paths` 中与文档相关的路径，再读必要差异和当前定义。未跟踪目录按需展开 |
 
-## 记录字段与验证
+`paths` 包括 `base` 到 `head` 的提交差异、暂存和未暂存改动、未跟踪且未忽略的路径、上次同步时有本地改动的路径。最后一类能发现撤回的改动。重命名同时列出新旧路径。重复出现的路径核实无变化后无需改写。
 
-顶层是 `version` 和 `repositories`。后者以规范化仓库根路径为键，每条记录包含：
+必要时用 `git diff --no-ext-diff --no-textconv <base> -- <路径>` 看差异，以当前工作区为准。补核实际引用的忽略文件、仓库外文档和子模块接口。仅文档有改动时也要核对相关事实和链接。清单不足以判断影响或用户要求全量时，改用全面核查。
 
-- `initialized_at`：首次确定布局的 UTC 时间。
-- `updated_at`：最后变更布局的 UTC 时间，不表示文档更新时间。
-- `docs_dir`：文档存放目录。
-- `documents`：含 `doc1`、`doc2`、`doc3`、`doc4` 的路径映射。
+整仓同步成功后，确认四份文档都存在、四个角色均已核对（含确认无需改动的角色），且无遗漏的并发改动。将下方占位符替换为开始时保存的 `head`。可选的 `--languages` 按 doc1 到 doc4 顺序填写实际语言。
 
-读取操作无写入。登记使用文件锁和临时文件替换，避免并发登记丢失其他仓库记录；脚本适用于带 `fcntl` 的 Linux/macOS Python 3 环境，不依赖第三方包。需要验证脚本时，在子命令前传 `--registry /tmp/.../repositories.json`，并使用临时项目目录，避免污染真实登记记录。
+```bash
+python3 "$state" mark-documented --repo . --head '<head>' --languages zh zh en zh
+```
+
+脚本会核对 HEAD。若 HEAD 或相关文件在核查期间变化，重新核查新增差异，不能直接换用结束时的 HEAD。没有可用提交时跳过登记。没有需要同步的变更时不必刷新时间。
+
+## 记录存储与维护
+
+默认记录位于技能目录的 `state/repositories.json`，首次登记时创建。不提交到研究仓库，也不随技能分发。顶层含 `version` 和按仓库根路径索引的 `repositories`。
+
+| 字段 | 含义 |
+| --- | --- |
+| `docs_dir`、`documents` | 文档目录与四个角色的路径 |
+| `initialized_at`、`updated_at` | 首次登记和最近一次布局变更的 UTC 时间 |
+| `last_documented_commit`、`last_documented_at` | 上次整仓同步的提交和 UTC 时间 |
+| `reviewed_worktree_paths` | 同步时有本地变动的路径，不含文件内容 |
+| `document_languages` | 可选语言记录，用户要求和现有正文优先 |
+
+旧记录可缺少同步字段。脚本使用 Linux/macOS 的 Python 3 标准库 `fcntl` 加锁并通过临时文件替换写入。测试时使用临时项目并在子命令前传 `--registry /tmp/.../repositories.json`，避免改动真实记录。
