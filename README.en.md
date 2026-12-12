@@ -70,7 +70,7 @@ The code structure guide serves a similar purpose to `AGENTS.md`. It describes w
 
 Agents often mix research ideas, implementation details, and commands in the README. When you first open a repository or take over a project, you want to know **what problem it tackles** and **what method it uses**.
 
-The skill keeps `README.md` focused on the research question and the method. It puts the technical details in the three guides above and links to them from the README.
+The skill keeps `README.md` focused on the research question and the method. It puts the technical details in the three guides above and links to them from the README (and AGENTS.md, if there is one).
 
 ### Five levels across four documents
 
