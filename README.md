@@ -1,83 +1,115 @@
 # research-repo-doc
 
-让 agent 根据当前代码，为科研项目生成或更新文档。
+**简体中文** · [English](README.en.md)
 
-## 默认生成哪些文档
-
-| 文件 | 内容 |
-| --- | --- |
-| `README.md` | 概念层与方法层：研究什么，核心方法如何工作 |
-| `docs/DATA_FLOW.md` | 数据流层：数据从哪里来、经过哪些处理、流向哪里，附流程示意图 |
-| `docs/CODE_STRUCTURE.md` | 代码细节层：实验相关的目录、文件与模块职责 |
-| `docs/USER.md` | 用户层：准备工作、启动命令、参数含义，以及产物位置、内容和验收方式 |
-
-如果项目已有用途相同的文档，agent 会沿用它们，即使文件名与上表不同。生成的 README 会链接其他主文档，方便继续阅读。
+让 Agent 根据当前源码和配置，为科研项目编写和更新文档。
 
 ## 安装
 
-在 Linux/macOS 上使用，需要支持 skills 的 agent、Git 和 Python 3。
+适用于 Linux 和 macOS，需要 Python 3 和支持 Skills 的编程 Agent。增量更新还需要 Git。
 
-### npx 安装（推荐）
-
-安装 Node.js 后，运行：
+如果已安装 Node.js，在项目目录运行以下命令，按提示选择 Agent。
 
 ```bash
-npx skills add xbky114/research-repo-doc --global
+npx skills add xbky114/research-repo-doc
 ```
 
-按提示选择你使用的 agent。`--global` 表示安装到当前用户的技能目录，供多个项目使用。只在一个项目中使用时，可在项目目录执行同一条命令，并去掉 `--global`。
+<details>
+<summary>用 Git 手动安装</summary>
 
-### Git 安装
-
-也可以将仓库克隆到 agent 的技能目录。以下以 `~/.agents/skills/` 为例；如果你的 agent 使用其他目录，请替换目标路径。
+将仓库克隆到 Agent 的技能目录。如果你的 Agent 使用其他目录，请替换下方的 `~/.agents/skills/`。
 
 ```bash
 mkdir -p ~/.agents/skills
 git clone https://github.com/xbky114/research-repo-doc.git ~/.agents/skills/research-repo-doc
 ```
 
-如果目标目录已经安装了本技能，无需重复克隆。
+</details>
 
-安装完成后，重新加载 agent 的技能或开启新会话，确认它能找到 `research-repo-doc`。
+安装后，重新加载技能或开启新对话。
 
-## 使用
+## 为什么写这个 Skill
 
-在科研项目目录中启动 agent，然后在对话中提出请求。下面的示例使用 `$技能名` 调用技能；如果你的 agent 使用其他方式，先按它支持的方式选择 `research-repo-doc`，再发送请求。
+将 idea 的实现交给 Agent 后，它往往能在少量交互内交付大量代码，但通常不会主动补全高质量的文档。
+因此，我将“补文档”独立封装为一个 Skill：在一轮开发结束后，自动将人类开发者与下一个 Agent 各自所需的信息沉淀到仓库中。
 
-### 首次检查文档布局
+### 1. 缺乏清晰的实验启动与验收指南
+
+> "For Every Result, Keep Track of How It Was Produced."
+>
+> Geir Kjetil Sandve et al., [Ten Simple Rules for Reproducible Computational Research](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003285), Rule 1
+
+Agent 交付代码后，实验脚本的启动命令往往散落在对话记录里，参数的定义与默认值则分散在源码各处。等自己实际运行实验时，还得重新翻找拼凑。
+
+该 Skill 会生成详尽的用户指南，涵盖环境依赖、启动命令、完整参数说明，以及实验产物的验收标准。
+
+### 2. 难以核对代码是否按设想工作
+
+> "The greatest value of a picture is when it forces us to notice what we never expected to see."
+>
+> John W. Tukey, [Exploratory Data Analysis](https://rewberl.github.io/nr592/resources/tukey1977preface.pdf#page=2)
+
+复杂实验通常依赖分散在多处的输入与常量，并伴随复杂的数据流转。
+
+该 Skill 会将数据流独立成篇，并附带一张清晰的流程图。数据流比源码抽象一层，保留了从输入到输出的关键变换，剥离了底层实现细节——既能让用户在不陷入代码的前提下掌控全局，也能让 Agent 沿着同一条链路快速定位对应源码。
+
+### 3. 切换对话后，Agent 需要重新熟悉项目
+
+> "It’s harder to read code than to write it."
+>
+> Joel Spolsky, [Things You Should Never Do, Part I](https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/)
+
+这份文档的定位类似 `AGENTS.md`，专注于记录代码库的模块职责、调用关系与接口约束。切换新对话时，下一个 Agent 只需阅读该文档即可上手，不必全量扫描代码细节。
+
+### 4. README 信息混杂
+
+> "…a wealth of information creates a poverty of attention…"
+>
+> Herbert A. Simon, [Designing Organizations for an Information-Rich World](https://gwern.net/doc/design/1971-simon.pdf#page=4)
+
+Agent 自动生成的 README 往往把研究思路、实现细节和启动命令混作一谈。实际上，日后接手或阅读仓库的人最需要优先了解的，是这个项目**研究什么问题**以及**采用什么核心方法**。
+
+该 Skill 仅将研究问题与方法论写入 `README.md`，把工程细节拆分到上述三份专项文档中，并在 README 中提供索引链接。
+
+### 五个层级，四份文档
+
+概念层与方法层合并写入 `README.md`，便于读者直接判断实验设计能否回答研究问题；其余三份文档按角色与职责拆分，由 README 统一索引。
+
+| 层级 | 写给谁 | 内容 | 默认路径 |
+| --- | --- | --- | --- |
+| 概念层 | 用户 | 研究对象、问题与目标 | `README.md` |
+| 方法层 | 用户 | 方法原理、关键步骤与评价思路 | `README.md` |
+| 数据流层 | 用户和 Agent | 从输入到输出的流程图、关键变换与字段来源 | `docs/DATA_FLOW.md` |
+| 代码细节层 | Agent | 核心模块、修改位置、调用关系与接口约束 | `docs/CODE_STRUCTURE.md` |
+| 用户层 | 用户 | 启动命令、完整参数表与输出验收 | `docs/USER.md` |
+
+## 使用方法
+
+在科研项目根目录启动 Agent。以下指令直接发到对话里，支持中文和英文。
+
+### 1. 初始化文档布局
+
+**每个仓库都需要先初始化一次。** 之后在同一仓库里开启新对话，无需重复初始化。
 
 ```text
 $research-repo-doc 初始化
 ```
 
-agent 会检查现有文档，告诉你哪些可以复用、哪些需要补充，并记住四份主文档的位置。初始化只检查和登记，不改写正文。每个仓库只需初始化一次。
+初始化后，你会看到四份文档各自的路径，以及哪些文件可以沿用、哪些还需要新建。这一步不会创建或改写项目文件。
 
-### 生成或更新文档
+### 2. 生成文档
+
+一轮开发结束后，发送以下指令。
 
 ```text
 $research-repo-doc 根据当前代码生成或更新文档
 ```
 
-agent 会阅读代码，在登记的位置生成或更新文档，核对内容与实现是否一致，再润色面向用户的正文。如果尚未初始化，这条请求会先完成初始化，再继续写作。
+Agent 会补齐四份文档，并在 README 中加入指向其余三份文档的链接。如果首次使用时直接发送这条指令，Agent 会先自动完成初始化，再继续生成文档。
 
-代码变更后，再次发送同一条指令即可。
+你可以在请求中指定文档语言。
 
-README、数据流文档和用户文档会根据语言使用 `humanizer` 或 `humanizer-zh` 润色。若缺少所需技能，agent 会尝试安装，因此可能需要 Node.js、`npx` 和网络连接；已有技能会直接复用。
+### 3. 更新文档
 
-## 指定路径、语言或更新范围
-
-可以在请求中直接补充要求：
-
-```text
-$research-repo-doc 初始化，文档目录使用 documentation/，用户文档使用 documentation/GUIDE.md
-```
-
-```text
-$research-repo-doc 更新文档，使用英文
-```
-
-```text
-$research-repo-doc 只更新数据流文档
-```
-
-未指定语言时，沿用已有文档的主要语言；新文档参考本轮请求的语言。请求只涉及一份文档时，就只更新这一份。
+- 只想更新**某份文档或某个章节**时，在请求里指明范围即可，其余内容保持不变。
+- 想重新检查**全部四份文档**时，发送 `$research-repo-doc 全量同步`，让 Agent 补齐遗漏，修正与当前代码不符的说明。
