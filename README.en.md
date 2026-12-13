@@ -2,7 +2,9 @@
 
 [简体中文](README.md) · **English**
 
-A skill for coding agents to write and update research documentation based on the project's current code and configuration.
+Understand what your AI coding agent actually implemented.
+
+Generate and maintain source-grounded research documentation covering methods, data flow, experiment configuration, and output verification.
 
 ## Installation
 
