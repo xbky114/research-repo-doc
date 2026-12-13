@@ -2,29 +2,32 @@
 
 在项目根目录执行命令。将 `state` 设为实际安装的脚本路径。脚本只管理布局和核对记录，不写项目文档、不执行项目代码。
 
-```bash
-state=~/.agents/skills/research-repo-doc/scripts/repo_state.py
-```
-
 ## 布局查询与登记
 
-初始化只需读到本节结束。先查记录。
+初始化只需读到本节结束。按当前 Shell 选择一组命令查询记录。
+
+**Bash**
 
 ```bash
+state="$HOME/.agents/skills/research-repo-doc/scripts/repo_state.py"
 python3 "$state" get --repo .
 ```
 
+**PowerShell**
+
+```powershell
+$state = Join-Path $HOME ".agents/skills/research-repo-doc/scripts/repo_state.py"
+py -3 "$state" get --repo .
+```
+
+在 PowerShell 中，将下文的 `python3 "$state"` 换成 `py -3 "$state"`。如果 Python 3 的命令是 `python`，可改用 `python "$state"`。
+
 `registered` 表示是否登记。已登记时，`record` 给出映射，`layout` 给出目录和文件的当前状态。路径缺失时区分尚未生成和已迁移。查询不创建状态目录。
 
-首次登记默认布局用 `python3 "$state" register --repo .`。自定义布局可按需传入下列选项。
+首次登记默认布局用 `python3 "$state" register --repo .`。自定义布局时，用 `--docs-dir` 指定文档目录，用 `--doc1` 到 `--doc4` 单独指定各文档路径。以下示例将文档目录登记为 `documentation`，用户指南路径登记为 `documentation/GUIDE.md`。
 
 ```bash
-python3 "$state" register --repo . \
-  --docs-dir documentation \
-  --doc1 README.md \
-  --doc2 documentation/DATA_FLOW.md \
-  --doc3 documentation/CODE_STRUCTURE.md \
-  --doc4 documentation/GUIDE.md
+python3 "$state" register --repo . --docs-dir documentation --doc4 documentation/GUIDE.md
 ```
 
 - 路径相对仓库根目录解析。`--docs-dir` 决定 doc2 到 doc4 的默认目录，doc1 默认是根目录的 `README.md`。四个路径必须不同，可提前登记计划新建的文件。用户明确指定的仓库外路径保存为绝对路径。
@@ -68,4 +71,4 @@ python3 "$state" mark-documented --repo . --head '<head>' --languages zh zh en z
 | `reviewed_worktree_paths` | 同步时有本地变动的路径，不含文件内容 |
 | `document_languages` | 可选语言记录，用户要求和现有正文优先 |
 
-旧记录可缺少同步字段。脚本使用 Linux/macOS 的 Python 3 标准库 `fcntl` 加锁并通过临时文件替换写入。测试时使用临时项目并在子命令前传 `--registry /tmp/.../repositories.json`，避免改动真实记录。
+旧记录可缺少同步字段。写入时，脚本用 Python 标准库对同目录下的 `repositories.json.lock` 加锁，Windows 使用 `msvcrt`，Unix 系统使用 `fcntl`。新记录写入临时文件后再替换原文件。测试时使用临时项目，并在子命令前传入 `--registry "<临时目录>/repositories.json"`，避免改动真实记录。

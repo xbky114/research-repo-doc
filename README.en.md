@@ -8,7 +8,7 @@ Generate and maintain source-grounded research documentation covering methods, d
 
 ## Installation
 
-You'll need Linux or macOS, Python 3, and a coding agent that supports skills. Incremental updates also require Git.
+You'll need Python 3 and a coding agent that supports skills. Incremental updates also require Git.
 
 If you have Node.js installed, run this command in your project directory and select your agent when prompted.
 
@@ -19,11 +19,10 @@ npx skills add xbky114/research-repo-doc
 <details>
 <summary>Install manually with Git</summary>
 
-Clone the repository into your agent's skills directory. Replace `~/.agents/skills/` if your agent uses a different path.
+Run this command in Bash or PowerShell to clone the repository into your agent's skills directory. Replace `$HOME/.agents/skills/` if your agent uses a different path.
 
 ```bash
-mkdir -p ~/.agents/skills
-git clone https://github.com/xbky114/research-repo-doc.git ~/.agents/skills/research-repo-doc
+git clone https://github.com/xbky114/research-repo-doc.git "$HOME/.agents/skills/research-repo-doc"
 ```
 
 </details>

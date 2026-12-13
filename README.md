@@ -8,7 +8,7 @@ skill会创建与维护关于核心方法、数据流、代码架构，以及实
 
 ## 安装
 
-适用于 Linux 和 macOS，需要 Python 3 和支持 Skills 的编程 Agent。增量更新还需要 Git。
+需要 Python 3 和支持 Skills 的编程 Agent。增量更新还需要 Git。
 
 如果已安装 Node.js，在项目目录运行以下命令，按提示选择 Agent。
 
@@ -19,11 +19,10 @@ npx skills add xbky114/research-repo-doc
 <details>
 <summary>用 Git 手动安装</summary>
 
-将仓库克隆到 Agent 的技能目录。如果你的 Agent 使用其他目录，请替换下方的 `~/.agents/skills/`。
+在 Bash 或 PowerShell 中运行以下命令，将仓库克隆到 Agent 的技能目录。如果你的 Agent 使用其他目录，请替换下方的 `$HOME/.agents/skills/`。
 
 ```bash
-mkdir -p ~/.agents/skills
-git clone https://github.com/xbky114/research-repo-doc.git ~/.agents/skills/research-repo-doc
+git clone https://github.com/xbky114/research-repo-doc.git "$HOME/.agents/skills/research-repo-doc"
 ```
 
 </details>

@@ -2,8 +2,9 @@
 """Track document layouts and reviewed Git revisions outside research repositories."""
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
-import fcntl
+import errno
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 
 ROLES = ("doc1", "doc2", "doc3", "doc4")
@@ -24,12 +26,13 @@ def repository_root(value):
     try:
         result = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, check=False,
+            capture_output=True, check=False,
         )
     except FileNotFoundError:
         return root
     if result.returncode == 0:
-        return Path(result.stdout.strip()).resolve()
+        # Git for Windows emits UTF-8 paths regardless of the active code page.
+        return Path(result.stdout.decode("utf-8").rstrip("\r\n")).resolve()
     return root
 
 
@@ -89,7 +92,7 @@ def make_layout(root, args):
         if path.exists() and not path.is_file():
             raise ValueError(f"Document path is not a file: {path}")
         documents[role] = stored_path(root, path)
-    if len(set(documents.values())) != len(ROLES):
+    if len({Path(value) for value in documents.values()}) != len(ROLES):
         raise ValueError("Each document role must have a distinct path")
     return {"docs_dir": stored_path(root, docs_dir), "documents": documents}
 
@@ -124,6 +127,21 @@ def describe(root, registry, record):
     return result
 
 
+def retry_windows_io(operation, *args, timeout):
+    """Wait briefly for a competing lock or an open reader to go away."""
+    if os.name != "nt":
+        return operation(*args)
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            return operation(*args)
+        except OSError as error:
+            # CRT lock conflicts report EACCES, or zero on some Wine versions.
+            if error.errno not in (errno.EACCES, 0) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+
+
 def write_registry(path, data):
     temporary_path = None
     try:
@@ -136,7 +154,8 @@ def write_registry(path, data):
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary_path, path)
+        # Windows can deny replacement while a concurrent query reads the file.
+        retry_windows_io(os.replace, temporary_path, path, timeout=1)
     finally:
         if temporary_path is not None and temporary_path.exists():
             temporary_path.unlink()
@@ -218,11 +237,31 @@ def mark_documented(root, record, args):
     return result
 
 
+@contextmanager
+def registry_lock(registry):
+    """Lock a stable sidecar across the entire read-modify-replace operation."""
+    lock_path = registry.with_name(registry.name + ".lock")
+    with lock_path.open("ab") as lock:
+        if os.name == "nt":
+            import msvcrt
+
+            # Always lock byte zero, even when the lock file is empty.
+            lock.seek(0)
+            retry_windows_io(msvcrt.locking, lock.fileno(), msvcrt.LK_NBLCK, 1, timeout=10)
+            try:
+                yield
+            finally:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            yield
+
+
 def update_registry(root, registry, args):
     registry.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    lock_path = registry.with_name(registry.name + ".lock")
-    with lock_path.open("a", encoding="utf-8") as lock:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+    with registry_lock(registry):
         data = read_registry(registry)
         old = data["repositories"].get(str(root))
         if args.command == "mark-documented":
@@ -278,7 +317,8 @@ def main():
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"repo_state: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    # Redirected Windows streams can use a code page that cannot encode the paths.
+    print(json.dumps(result, ensure_ascii=sys.stdout.encoding != "utf-8", indent=2))
     return 0
 
 
