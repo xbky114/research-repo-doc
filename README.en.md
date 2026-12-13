@@ -118,3 +118,19 @@ After the code changes, repeat the request above. The agent updates the affected
 
 - To update **one document or section**, name it in your request. The agent leaves the rest untouched.
 - To review **all four documents**, send `$research-repo-doc Full refresh`. The agent fills in gaps and corrects anything that no longer matches the code.
+
+## An example
+
+I used gpt-6.3-astra to document facebookresearch/DiT, the official implementation of Diffusion Transformers.
+
+The Chinese docs are in [`examples/DiT-docs/zh/`](examples/DiT-docs/zh/) and the English docs are in [`examples/DiT-docs/en/`](examples/DiT-docs/en/).
+
+**Figure 1.** The [user guide](examples/DiT-docs/en/USER.md#command-line-reference) lists the type, default value and purpose of each option unique to `sample_ddp.py`.
+
+![Command-line options for distributed sampling in DiT](assets/USER.en.png)
+
+**Figure 2.** The [data flow guide](examples/DiT-docs/en/DATA_FLOW.md) traces a training step from images and class labels to model updates, logs and checkpoints.
+
+<p align="center">
+  <img src="assets/DATA_FLOW.en.png" width="250" alt="DiT training from loading images and labels through loss calculation, model updates and checkpointing">
+</p>
