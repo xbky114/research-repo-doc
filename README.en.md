@@ -45,62 +45,6 @@ git clone https://github.com/xbky114/research-repo-doc.git "$HOME/.agents/skills
 
 Reload your agent's skills or start a new chat after installation.
 
-## Why this skill exists
-
-When I ask a coding agent to implement a research idea, it can write a lot of code in just a few exchanges. It rarely writes thorough documentation unless I ask for that too.
-
-That's why I made documentation a separate skill. When I run it after a round of development, the agent documents the project in the repository for both the people using it and the next agent working on it.
-
-### 1. There's no clear guide to running experiments and checking the outputs
-
-> "For Every Result, Keep Track of How It Was Produced."
->
-> Geir Kjetil Sandve et al., [Ten Simple Rules for Reproducible Computational Research](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003285), Rule 1
-
-The commands for running an experiment often end up scattered across the chat, while parameter definitions and defaults are spread throughout the code. When I want to run the experiment myself, I have to piece everything back together.
-
-The skill writes a user guide covering the environment and dependencies, the commands to run, a complete parameter reference, and how to check that the experiment produced all the expected outputs.
-
-### 2. It's hard to tell whether the code does what I intended
-
-> "The greatest value of a picture is when it forces us to notice what we never expected to see."
->
-> John W. Tukey, [Exploratory Data Analysis](https://rewberl.github.io/nr592/resources/tukey1977preface.pdf#page=2)
-
-Complex experiments often depend on inputs and constants defined in several places. The path the data takes through the program can be hard to follow.
-
-The skill gives data flow its own guide and diagram. It shows the key transformations from input to output, one level above the source code. Users can see how the experiment works and decide what to change without reading every implementation detail. Agents can follow the same path to the relevant code.
-
-### 3. A new agent has to learn the project all over again
-
-> "It’s harder to read code than to write it."
->
-> Joel Spolsky, [Things You Should Never Do, Part I](https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/)
-
-The code structure guide serves a similar purpose to `AGENTS.md`. It describes what each module does, which modules call one another, and which interface constraints matter. An agent in a new chat can read the guide and get started without scanning the entire codebase.
-
-### 4. The README tries to cover too much
-
-> "…a wealth of information creates a poverty of attention…"
->
-> Herbert A. Simon, [Designing Organizations for an Information-Rich World](https://gwern.net/doc/design/1971-simon.pdf#page=4)
-
-Agents often mix research ideas, implementation details, and commands in the README. When you first open a repository or take over a project, you want to know **what problem it tackles** and **what method it uses**.
-
-The skill keeps `README.md` focused on the research question and the method. It puts the technical details in the three guides above and links to them from the README (and AGENTS.md, if there is one).
-
-### Five levels across four documents
-
-The README presents the research question and the method together so readers can judge whether the experiment can answer the question. It links to three separate guides, each written for a specific purpose and audience.
-
-| Level | Who it's for | What it covers | Default path |
-| --- | --- | --- | --- |
-| Concept | Users | The subject, research question, and goals | `README.md` |
-| Method | Users | How the method works, its key steps, and how to evaluate it | `README.md` |
-| Data flow | Users and agents | A diagram of the path from input to output, key transformations, and where fields come from | `docs/DATA_FLOW.md` |
-| Code details | Agents | Core modules, where to make changes, call relationships, and interface constraints | `docs/CODE_STRUCTURE.md` |
-| Usage | Users | Commands, a complete parameter reference, and output checks | `docs/USER.md` |
-
 ## Usage
 
 Start your agent at the root of your research project. Send the requests below in the chat. You can use English or Chinese.
@@ -157,3 +101,60 @@ $research-repo-doc Where do the docs disagree with the current implementation?
 Both requests check all four documents against the source and effective configuration in your working tree, even when Git shows no changes since the last sync. The agent reports each discrepancy in chat with the relevant passage, code evidence, impact, and suggested correction. It also flags anything it couldn't verify. You can limit the audit to a specific document.
 
 Audits leave files and sync records untouched by default. To apply corrections, ask `$research-repo-doc Audit and fix the docs.`
+
+
+## Why this skill exists
+
+When I ask a coding agent to implement a research idea, it can write a lot of code in just a few exchanges. It rarely writes thorough documentation unless I ask for that too.
+
+That's why I made documentation a separate skill. When I run it after a round of development, the agent documents the project in the repository for both the people using it and the next agent working on it.
+
+### 1. There's no clear guide to running experiments and checking the outputs
+
+> "For Every Result, Keep Track of How It Was Produced."
+>
+> Geir Kjetil Sandve et al., [Ten Simple Rules for Reproducible Computational Research](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003285), Rule 1
+
+The commands for running an experiment often end up scattered across the chat, while parameter definitions and defaults are spread throughout the code. When I want to run the experiment myself, I have to piece everything back together.
+
+The skill writes a user guide covering the environment and dependencies, the commands to run, a complete parameter reference, and how to check that the experiment produced all the expected outputs.
+
+### 2. It's hard to tell whether the code does what I intended
+
+> "The greatest value of a picture is when it forces us to notice what we never expected to see."
+>
+> John W. Tukey, [Exploratory Data Analysis](https://rewberl.github.io/nr592/resources/tukey1977preface.pdf#page=2)
+
+Complex experiments often depend on inputs and constants defined in several places. The path the data takes through the program can be hard to follow.
+
+The skill gives data flow its own guide and diagram. It shows the key transformations from input to output, one level above the source code. Users can see how the experiment works and decide what to change without reading every implementation detail. Agents can follow the same path to the relevant code.
+
+### 3. A new agent has to learn the project all over again
+
+> "It’s harder to read code than to write it."
+>
+> Joel Spolsky, [Things You Should Never Do, Part I](https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/)
+
+The code structure guide serves a similar purpose to `AGENTS.md`. It describes what each module does, which modules call one another, and which interface constraints matter. An agent in a new chat can read the guide and get started without scanning the entire codebase.
+
+### 4. The README tries to cover too much
+
+> "…a wealth of information creates a poverty of attention…"
+>
+> Herbert A. Simon, [Designing Organizations for an Information-Rich World](https://gwern.net/doc/design/1971-simon.pdf#page=4)
+
+Agents often mix research ideas, implementation details, and commands in the README. When you first open a repository or take over a project, you want to know **what problem it tackles** and **what method it uses**.
+
+The skill keeps `README.md` focused on the research question and the method. It puts the technical details in the three guides above and links to them from the README (and AGENTS.md, if there is one).
+
+### Five levels across four documents
+
+The README presents the research question and the method together so readers can judge whether the experiment can answer the question. It links to three separate guides, each written for a specific purpose and audience.
+
+| Level | Who it's for | What it covers | Default path |
+| --- | --- | --- | --- |
+| Concept | Users | The subject, research question, and goals | `README.md` |
+| Method | Users | How the method works, its key steps, and how to evaluate it | `README.md` |
+| Data flow | Users and agents | A diagram of the path from input to output, key transformations, and where fields come from | `docs/DATA_FLOW.md` |
+| Code details | Agents | Core modules, where to make changes, call relationships, and interface constraints | `docs/CODE_STRUCTURE.md` |
+| Usage | Users | Commands, a complete parameter reference, and output checks | `docs/USER.md` |
