@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · **English**
 
-Understand what your AI coding agent actually implemented.
+Coding agents can write large amounts of experimental code in just a few turns, but they rarely document it on their own. Patching this with ad-hoc prompts means re-specifying your requirements every time—and often leads to missed details or inconsistent structure.
 
-Generate and maintain source-grounded research documentation covering methods, data flow, experiment configuration, and output verification. Audit them against the current code, or polish their prose with Humanizer on request.
+`research-repo-doc` turns documentation into a **low-friction routine** at the end of every development cycle: one command consistently generates four structured documents (a run/verification guide, core methodology, data flow and code architecture), with support for **incremental syncing**, **code-doc auditing**, and on-demand polishing—so you stay in full control of your experiments after AI-heavy delivery.
 
 ## An example
 
@@ -105,9 +105,7 @@ Audits leave files and sync records untouched by default. To apply corrections, 
 
 ## Why this skill exists
 
-When I ask a coding agent to implement a research idea, it can write a lot of code in just a few exchanges. It rarely writes thorough documentation unless I ask for that too.
-
-That's why I made documentation a separate skill. When I run it after a round of development, the agent documents the project in the repository for both the people using it and the next agent working on it.
+The four recurring issues below explain why this skill splits project documentation into four dedicated files:
 
 ### 1. There's no clear guide to running experiments and checking the outputs
 
