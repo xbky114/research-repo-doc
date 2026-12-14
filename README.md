@@ -6,6 +6,22 @@
 
 skill会创建与维护关于核心方法、数据流、代码架构，以及实验启动和验收的文档。
 
+## 运行示例
+
+用gpt-6.3-astra为 facebookresearch/DiT（Diffusion Transformers 官方实现）撰写文档。
+
+中文版见 [`examples/DiT-docs/zh/`](examples/DiT-docs/zh/)，英文版见 [`examples/DiT-docs/en/`](examples/DiT-docs/en/)。
+
+**图 1**　[用户指南](examples/DiT-docs/zh/USER.md#完整参数表)中的参数表节选，列出了 `sample_ddp.py` 专有参数的类型、默认值和用途。
+
+![DiT 批量采样脚本的参数说明](assets/USER.png)
+
+**图 2**　[数据流文档](examples/DiT-docs/zh/DATA_FLOW.md)中的训练流程图，展示图像和类别标签如何参与模型更新，以及日志和检查点如何写入。
+
+<p align="center">
+  <img src="assets/DATA_FLOW.png" width="250" alt="DiT 训练流程，从读取图片和类别标签到计算损失、更新模型并保存检查点">
+</p>
+
 ## 安装
 
 需要 Python 3 和支持 Skills 的编程 Agent。增量更新还需要 Git。
@@ -114,19 +130,3 @@ Agent 会补齐四份文档，并在 README 中加入指向其余三份文档的
 
 - 只想更新**某份文档或某个章节**时，在请求里指明范围即可，其余内容保持不变。
 - 想重新检查**全部四份文档**时，发送 `$research-repo-doc 全量同步`，让 Agent 补齐遗漏，修正与当前代码不符的说明。
-
-## 一个例子
-
-用gpt-6.3-astra为 facebookresearch/DiT（Diffusion Transformers 官方实现）撰写文档。
-
-中文版见 [`examples/DiT-docs/zh/`](examples/DiT-docs/zh/)，英文版见 [`examples/DiT-docs/en/`](examples/DiT-docs/en/)。
-
-**图 1**　[用户指南](examples/DiT-docs/zh/USER.md#完整参数表)中的参数表节选，列出了 `sample_ddp.py` 专有参数的类型、默认值和用途。
-
-![DiT 批量采样脚本的参数说明](assets/USER.png)
-
-**图 2**　[数据流文档](examples/DiT-docs/zh/DATA_FLOW.md)中的训练流程图，展示图像和类别标签如何参与模型更新，以及日志和检查点如何写入。
-
-<p align="center">
-  <img src="assets/DATA_FLOW.png" width="250" alt="DiT 训练流程，从读取图片和类别标签到计算损失、更新模型并保存检查点">
-</p>
