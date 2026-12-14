@@ -4,7 +4,7 @@
 
 Understand what your AI coding agent actually implemented.
 
-Write and update four research documents, audit them against the current code, or polish their prose with Humanizer on request.
+Generate and maintain source-grounded research documentation covering methods, data flow, experiment configuration, and output verification. Audit them against the current code, or polish their prose with Humanizer on request.
 
 ## An example
 
