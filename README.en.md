@@ -4,7 +4,7 @@
 
 Understand what your AI coding agent actually implemented.
 
-Generate and maintain source-grounded research documentation covering methods, data flow, experiment configuration, and output verification.
+Write and update four research documents, audit them against the current code, or polish their prose with Humanizer on request.
 
 ## An example
 
@@ -107,7 +107,7 @@ Start your agent at the root of your research project. Send the requests below i
 
 ### 1. Set up document locations
 
-**Each repository needs to be initialized once.** You don't need to repeat this step when you start a new chat in the same repository.
+The first generation or sync sets up the layout automatically. You can initialize it separately to check where the four documents will go. Auditing or polishing existing docs requires no setup.
 
 ```text
 $research-repo-doc Initialize research docs.
@@ -127,11 +127,33 @@ $research-repo-doc Generate or update the docs based on the current code.
 
 The agent fills in what's missing across the four documents and links to the other three guides from the README. If this is your first request in the repository, the agent automatically initializes the document layout before writing the docs.
 
-You can specify a language in your request. Otherwise, the agent keeps the language of existing docs and writes new ones in the language of your request.
+You can specify a language in your request. Otherwise, the agent keeps the language of existing docs and writes new ones in the language of your request. Generation and updates skip Humanizer by default.
 
 ### 3. Update the docs
 
 After the code changes, repeat the request above. The agent updates the affected sections in place and preserves content that's still accurate.
 
 - To update **one document or section**, name it in your request. The agent leaves the rest untouched.
-- To review **all four documents**, send `$research-repo-doc Full refresh`. The agent fills in gaps and corrects anything that no longer matches the code.
+- To check and update **all four documents**, send `$research-repo-doc Full refresh`. The agent fills in gaps and corrects anything that no longer matches the code.
+
+### 4. Request a polish
+
+Ask for a polish during an update or name an existing document or section. Either of these requests invokes Humanizer.
+
+```text
+$research-repo-doc Sync the docs and polish the prose.
+$research-repo-doc Make the quick start in the user guide sound more natural.
+```
+
+The agent uses `humanizer` for English and `humanizer-zh` for Chinese. By default, a standalone polish covers existing prose in the overview, data flow guide, and user guide. During a sync, it covers only new or revised prose in those three documents. To include the code structure guide, name it or ask to polish all four documents.
+
+### 5. Audit the docs against the code
+
+```text
+$research-repo-doc Audit the docs.
+$research-repo-doc Where do the docs disagree with the current implementation?
+```
+
+Both requests check all four documents against the source and effective configuration in your working tree, even when Git shows no changes since the last sync. The agent reports each discrepancy in chat with the relevant passage, code evidence, impact, and suggested correction. It also flags anything it couldn't verify. You can limit the audit to a specific document.
+
+Audits leave files and sync records untouched by default. To apply corrections, ask `$research-repo-doc Audit and fix the docs.`
